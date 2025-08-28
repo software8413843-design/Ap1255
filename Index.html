@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Neon Tic Tac Toe</title>
+  <style>
+    :root{
+      --bg:#160025;
+      --card:#230033;
+      --neon-x: #6ee7ff;
+      --neon-o: #ff5ca8;
+      --accent: #7b00ff;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient( circle at 10% 10%, rgba(123,0,255,0.12), transparent 5%),
+                  radial-gradient( circle at 90% 90%, rgba(0,200,255,0.06), transparent 12%),
+                  var(--bg);
+      color:#fff; display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+    .wrap{width:100%;max-width:420px}
+
+    /* Start screen */
+    .home{display:grid;gap:18px; align-items:center; text-align:center}
+    h1{margin:0;font-size:28px; letter-spacing:1px}
+    p.lead{margin:0;color:rgba(255,255,255,0.7)}
+    .btn{background:linear-gradient(180deg,var(--accent),#33004d);border:none;padding:14px 20px;border-radius:14px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgba(123,0,255,0.18), 0 0 18px rgba(123,0,255,0.12) inset; color:white}
+    .btn:active{transform:translateY(1px)}
+
+    /* Game area */
+    .game{display:none;margin-top:12px}
+    .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .status{font-weight:700}
+    .controls{display:flex;gap:8px}
+    .small-btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;color:#ddd;font-weight:600}
+
+    .board{background:transparent;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:8px}
+    .cell{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;padding:18px; display:flex;align-items:center;justify-content:center;min-height:84px;cursor:pointer;position:relative;
+      box-shadow:0 6px 18px rgba(0,0,0,0.6), 0 0 12px rgba(123,0,255,0.03) inset; touch-action: manipulation;
+    }
+    @media (max-width:420px){ .cell{min-height:70px;padding:12px} }
+    .cell:active{transform:scale(0.995)}
+
+    .mark{font-size:42px;font-weight:900;line-height:1}
+    .x{color:var(--neon-x); text-shadow:0 0 14px rgba(110,231,255,0.25), 0 0 36px rgba(110,231,255,0.12)}
+    .o{color:var(--neon-o); text-shadow:0 0 14px rgba(255,92,168,0.25), 0 0 36px rgba(255,92,168,0.12)}
+
+    /* neon ring tile like image */
+    .cell::before{content:'';position:absolute;inset:6px;border-radius:10px;box-shadow:0 0 36px rgba(123,0,255,0.06) inset}
+
+    .board.dim .cell{opacity:0.35}
+    .win-line{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+
+    .scoreboard{display:flex;gap:8px;align-items:center}
+    .score-pill{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:13px}
+
+    footer{margin-top:14px;color:rgba(255,255,255,0.5);font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="home" class="home">
+      <h1>Start Game</h1>
+      <p class="lead">Tic Tac Toe — Neon style. Tap <strong>Start Game</strong> to begin. Mobile friendly.</p>
+      <button id="startBtn" class="btn">Start Game (vs CPU)</button>
+      <footer>Made for you — tap to play</footer>
+    </div>
+
+    <div id="game" class="game" aria-hidden="true">
+      <div class="hud">
+        <div class="status" id="status">Turn: <span id="turn">X</span></div>
+        <div class="scoreboard">
+          <div class="score-pill">X: <span id="scoreX">0</span></div>
+          <div class="score-pill">O: <span id="scoreO">0</span></div>
+          <div class="score-pill">Ties: <span id="scoreT">0</span></div>
+        </div>
+      </div>
+
+      <div class="board" id="board" role="grid" aria-label="Tic Tac Toe board">
+        <!-- 9 cells -->
+        <div class="cell" data-i="0" role="button" aria-label="cell 1" tabindex="0"></div>
+        <div class="cell" data-i="1" role="button" aria-label="cell 2" tabindex="0"></div>
+        <div class="cell" data-i="2" role="button" aria-label="cell 3" tabindex="0"></div>
+        <div class="cell" data-i="3" role="button" aria-label="cell 4" tabindex="0"></div>
+        <div class="cell" data-i="4" role="button" aria-label="cell 5" tabindex="0"></div>
+        <div class="cell" data-i="5" role="button" aria-label="cell 6" tabindex="0"></div>
+        <div class="cell" data-i="6" role="button" aria-label="cell 7" tabindex="0"></div>
+        <div class="cell" data-i="7" role="button" aria-label="cell 8" tabindex="0"></div>
+        <div class="cell" data-i="8" role="button" aria-label="cell 9" tabindex="0"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:space-between">
+        <div style="display:flex;gap:8px">
+          <button id="newBtn" class="small-btn">New Round</button>
+          <button id="resetBtn" class="small-btn">Reset Scores</button>
+        </div>
+        <div class="controls">
+          <button id="backBtn" class="small-btn">Home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Game logic
+    const startBtn = document.getElementById('startBtn');
+    const home = document.getElementById('home');
+    const gameEl = document.getElementById('game');
+    const boardEl = document.getElementById('board');
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const statusTurn = document.getElementById('turn');
+    const statusText = document.getElementById('status');
+    const scoreX = document.getElementById('scoreX');
+    const scoreO = document.getElementById('scoreO');
+    const scoreT = document.getElementById('scoreT');
+    const newBtn = document.getElementById('newBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const backBtn = document.getElementById('backBtn');
+
+    let board = Array(9).fill('');
+    let current = 'X';
+    let scores = {X:0,O:0,T:0};
+    let gameActive = false;
+    let vsCPU = true; // Always vs CPU
+
+    const winning = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function openGame(){
+      home.style.display='none';
+      gameEl.style.display='block';
+      gameEl.setAttribute('aria-hidden','false');
+      gameActive = true;
+      resetBoard();
+    }
+
+    function goHome(){
+      home.style.display='grid';
+      gameEl.style.display='none';
+      gameEl.setAttribute('aria-hidden','true');
+      gameActive = false;
+    }
+
+    function resetBoard(){
+      board.fill('');
+      cells.forEach(c=>{c.innerHTML=''; c.classList.remove('dim'); c.style.boxShadow='';});
+      current='X';
+      statusTurn.textContent=current;
+      boardEl.classList.remove('dim');
+    }
+
+    function renderCell(i){
+      const c = cells[i];
+      c.innerHTML = '';
+      if(board[i] === 'X'){
+        const span = document.createElement('div'); span.className='mark x'; span.textContent='✕';
+        c.appendChild(span);
+      } else if(board[i] === 'O'){
+        const span = document.createElement('div'); span.className='mark o'; span.textContent='◯';
+        c.appendChild(span);
+      }
+    }
+
+    function checkWin(){
+      for(const line of winning){
+        const [a,b,c] = line;
+        if(board[a] && board[a] === board[b] && board[a] === board[c]){
+          return {winner:board[a],line};
+        }
+      }
+      if(board.every(Boolean)) return {winner:'T'};
+      return null;
+    }
+
+    function endRound(result){
+      if(result.winner === 'T'){
+        scores.T++;
+        scoreT.textContent = scores.T;
+        statusText.textContent = 'Tie!';
+      } else {
+        scores[result.winner]++;
+        if(result.winner === 'X') scoreX.textContent = scores.X; else scoreO.textContent = scores.O;
+        statusText.textContent = result.winner + ' wins!';
+        // highlight winning cells
+        for(const i of result.line){
+          cells[i].style.boxShadow = '0 0 28px rgba(255,255,255,0.06), 0 0 36px rgba(255,255,255,0.06)';
+        }
+      }
+      gameActive = false;
+      boardEl.classList.add('dim');
+    }
+
+    function makeMove(i){
+      if(!gameActive) return;
+      if(board[i]) return;
+      board[i] = current;
+      renderCell(i);
+      const res = checkWin();
+      if(res){ endRound(res); return; }
+      current = current === 'X' ? 'O' : 'X';
+      statusTurn.textContent = current;
+
+      if(vsCPU && current === 'O' && gameActive){
+        // small delay for CPU
+        setTimeout(cpuMove, 350);
+      }
+    }
+
+    function cpuMove(){
+      const cpu = 'O', human='X';
+      for(const i of available()){ if(wouldWin(i,cpu)){ makeMove(i); return; } }
+      for(const i of available()){ if(wouldWin(i,human)){ makeMove(i); return; } }
+      if(!board[4]){ makeMove(4); return; }
+      const corners = [0,2,6,8].filter(i=>!board[i]);
+      if(corners.length){ makeMove(corners[Math.floor(Math.random()*corners.length)]); return; }
+      const av = available(); if(av.length) makeMove(av[Math.floor(Math.random()*av.length)]);
+    }
+
+    function available(){ return board.map((v,i)=>v?null:i).filter(x=>x!==null); }
+    function wouldWin(i,player){ const copy = board.slice(); copy[i]=player; return winning.some(line=>{const [a,b,c]=line; return copy[a] && copy[a]===copy[b] && copy[a]===copy[c];}); }
+
+    cells.forEach((c,idx)=>{
+      c.addEventListener('click', ()=> makeMove(idx));
+      c.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); makeMove(idx);} });
+    });
+
+    startBtn.addEventListener('click', ()=> openGame());
+    backBtn.addEventListener('click', ()=> goHome());
+    newBtn.addEventListener('click', ()=>{ resetBoard(); statusText.textContent = 'Turn: ' + current; gameActive=true; });
+    resetBtn.addEventListener('click', ()=>{ scores={X:0,O:0,T:0}; scoreX.textContent='0'; scoreO.textContent='0'; scoreT.textContent='0'; resetBoard(); gameActive=true; statusText.textContent='Turn: ' + current; });
+
+    // Prevent zoom on double-tap on mobile
+    let lastTouch = 0;
+    document.addEventListener('touchend', function (e) {
+      const now = (new Date()).getTime();
+      if (now - lastTouch <= 300) {
+        e.preventDefault();
+      }
+      lastTouch = now;
+    }, false);
+
+  </script>
+</body>
+</html>
